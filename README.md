@@ -65,7 +65,7 @@ Indicadores principales (bandas de Sentinel-2):
 La primera versión usará reglas estadísticas explicables. Un modelo de aprendizaje automático se evaluará cuando haya datos de campo suficientes.
 
 ## Tecnología y estructura
-Python 3.12, Streamlit, pandas, NumPy y Folium. Estructura prevista:
+Python 3.13, Streamlit, pandas, NumPy y Folium. Estructura prevista:
 
 ```
 app/              tablero
@@ -78,7 +78,7 @@ data/raw/         datos locales, no versionados
 Por ahora solo instala las dependencias.
 
 ```bash
-python3.12 -m venv .venv
+py -3.13 -m venv .venv
 source .venv/bin/activate      # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 ```
@@ -182,7 +182,7 @@ Indicadores principales (bandas de Sentinel-2):
 La primera versión usará reglas estadísticas explicables. Un modelo de aprendizaje automático se evaluará cuando haya datos de campo suficientes.
 
 ## Tecnología y estructura
-Python 3.12, Streamlit, pandas, NumPy y Folium. Estructura prevista:
+Python 3.13, Streamlit, pandas, NumPy y Folium. Estructura prevista:
 
 ```
 app/              tablero
@@ -195,7 +195,7 @@ data/raw/         datos locales, no versionados
 Por ahora solo instala las dependencias.
 
 ```bash
-python3.12 -m venv .venv
+py -3.13 -m venv .venv
 source .venv/bin/activate      # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 ```

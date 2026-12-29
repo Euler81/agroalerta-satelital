@@ -13,6 +13,9 @@ Principal: asesor agronómico. Secundarios: productores, cooperativas, asegurado
 - RF-04 Semáforo: normal, atención, urgente, sin datos | Aceptación: una prueba cubre los cuatro estados.
 - RF-05 Ranking con motivo y confianza | Aceptación: orden reproducible y cada fila explica qué cambió.
 - RF-06 Mapa con los estados | Aceptación: los colores coinciden con el ranking.
+- RF-07 Modo demostración | Criterio de aceptación: un interruptor, apagado
+  por defecto, carga datos sintéticos y muestra el aviso "DATOS SINTÉTICOS".
+
 ## Fuera de alcance
 Diagnóstico de plagas o enfermedades, predicción de rinde, recomendación de insumos o riego,
 app móvil, envío de mensajes, cobertura nacional. (El anegamiento queda para etapas posteriores).

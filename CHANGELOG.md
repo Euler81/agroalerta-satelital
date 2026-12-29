@@ -1,6 +1,6 @@
 # Cambios
 ## [Sin publicar]
-### Agregado
+### Agregado`n- RF-07: Modo demostraci�n.
 - Documentación inicial de AgroAlerta Satelital.
 ### Cambiado
 ### Corregido

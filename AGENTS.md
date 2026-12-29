@@ -14,7 +14,7 @@ PRD.md, ARCHITECTURE.md, DATA_SOURCES.md, TASKS.md
     tests/            pruebas y datos sintéticos rotulados
     data/raw/         datos descargados (no se versionan)
 
-## Comandos (entorno: Python 3.12)
+## Comandos (entorno: Python 3.13)
     Instalar:  python -m venv .venv && .venv\Scripts\activate && pip install -r requirements.txt
     Ejecutar:  PYTHONPATH=src streamlit run app/main.py
     Probar:    PYTHONPATH=src pytest

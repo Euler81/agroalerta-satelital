@@ -1,0 +1,85 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "lote_id": "DEMO-NORMAL",
+        "cultivo": "soja",
+        "estado": "Normal",
+        "motivo": "Sin desvíos relevantes",
+        "confianza": 0.95
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[
+          [-60.58, -33.90],
+          [-60.58, -33.89],
+          [-60.57, -33.89],
+          [-60.57, -33.90],
+          [-60.58, -33.90]
+        ]]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "lote_id": "DEMO-ATENCION",
+        "cultivo": "maíz",
+        "estado": "Atención",
+        "motivo": "Cambio que conviene seguir",
+        "confianza": 0.72
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[
+          [-60.56, -33.90],
+          [-60.56, -33.89],
+          [-60.55, -33.89],
+          [-60.55, -33.90],
+          [-60.56, -33.90]
+        ]]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "lote_id": "DEMO-URGENTE",
+        "cultivo": "soja",
+        "estado": "Urgente",
+        "motivo": "Desvío fuerte, revisar primero",
+        "confianza": 0.88
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[
+          [-60.54, -33.90],
+          [-60.54, -33.89],
+          [-60.53, -33.89],
+          [-60.53, -33.90],
+          [-60.54, -33.90]
+        ]]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "lote_id": "DEMO-SIN-DATOS",
+        "cultivo": "trigo",
+        "estado": "Sin datos",
+        "motivo": "No hay información suficiente para evaluar",
+        "confianza": 0.00
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[
+          [-60.52, -33.90],
+          [-60.52, -33.89],
+          [-60.51, -33.89],
+          [-60.51, -33.90],
+          [-60.52, -33.90]
+        ]]
+      }
+    }
+  ]
+}

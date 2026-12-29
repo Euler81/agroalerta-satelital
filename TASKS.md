@@ -11,7 +11,7 @@
 - [ ] Anomal铆as (RF-03) | Aceptaci贸n: caso sint茅tico detectado sin usar fechas futuras.
 - [ ] Sem谩foro y ranking (RF-04, RF-05) | Aceptaci贸n: pruebas de los cuatro estados y del orden.
 ## Fase 2: producto
-- [ ] Mapa y tablero (RF-06) | Aceptaci贸n: mapa y ranking muestran el mismo estado.
+- [ ] Mapa y tablero (RF-06)`n- [ ] Modo demostraci髇 (RF-07) | Aceptaci髇: el sistema carga los datos de prueba (`tests/data/demo_lotes.geojson`) en el tablero. | Aceptaci贸n: mapa y ranking muestran el mismo estado.
 - [ ] Unir los m贸dulos y probar de punta a punta | Aceptaci贸n: desde archivos de ejemplo se obtiene el tablero completo.
 - [ ] Validar con una campa帽a pasada | Aceptaci贸n: informe de aciertos, falsas alarmas y anticipaci贸n.
 ## Fase 3: entrega
@@ -31,7 +31,7 @@
 - [ ] Anomal铆as (RF-03) | Aceptaci贸n: caso sint茅tico detectado sin usar fechas futuras.
 - [ ] Sem谩foro y ranking (RF-04, RF-05) | Aceptaci贸n: pruebas de los cuatro estados y del orden.
 ## Fase 2: producto
-- [ ] Mapa y tablero (RF-06) | Aceptaci贸n: mapa y ranking muestran el mismo estado.
+- [ ] Mapa y tablero (RF-06)`n- [ ] Modo demostraci髇 (RF-07) | Aceptaci髇: el sistema carga los datos de prueba (`tests/data/demo_lotes.geojson`) en el tablero. | Aceptaci贸n: mapa y ranking muestran el mismo estado.
 - [ ] Unir los m贸dulos y probar de punta a punta | Aceptaci贸n: desde archivos de ejemplo se obtiene el tablero completo.
 - [ ] Validar con una campa帽a pasada | Aceptaci贸n: informe de aciertos, falsas alarmas y anticipaci贸n.
 ## Fase 3: entrega
