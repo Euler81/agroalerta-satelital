@@ -1,24 +1,24 @@
 # AGENTS.md: reglas para agentes de IA
 
 ## Proyecto
-AgroAlerta Satelital: detecta anomalías por lote (estrés hídrico y anegamiento) con datos
-satelitales y meteorológicos, y prioriza dónde revisar primero.
+AgroAlerta Satelital: detecta anomalías por lote (estrés hídrico) con datos
+satelitales y meteorológicos, y prioriza dónde revisar primero. El anegamiento 
+queda para una etapa posterior.
 
 ## Leer en este orden
 PRD.md, ARCHITECTURE.md, DATA_SOURCES.md, TASKS.md
 
-## Estructura (prevista; todavía no hay código)
+## Estructura
     app/              tablero Streamlit
     src/agroalerta/   ingesta, indicadores, anomalías, prioridad
     tests/            pruebas y datos sintéticos rotulados
     data/raw/         datos descargados (no se versionan)
 
-## Comandos (válidos cuando se complete la Fase 1; entorno: Python 3.12)
-    Instalar:  python -m venv .venv && source .venv/bin/activate && pip install -r requirements.txt
+## Comandos (entorno: Python 3.12)
+    Instalar:  python -m venv .venv && .venv\Scripts\activate && pip install -r requirements.txt
     Ejecutar:  PYTHONPATH=src streamlit run app/main.py
     Probar:    PYTHONPATH=src pytest
     Lint:      ruff check .
-En Windows, activar con .venv\Scripts\activate y definir PYTHONPATH aparte.
 
 ## Forma de trabajo
 - Una tarea de TASKS.md por vez, en una rama, con su prueba.
