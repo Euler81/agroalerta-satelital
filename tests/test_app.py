@@ -7,3 +7,4 @@ def test_app_starts():
     assert at.title[0].value == "AgroAlerta Satelital"
     assert at.subheader[0].value == "Sin datos cargados"
 
+
