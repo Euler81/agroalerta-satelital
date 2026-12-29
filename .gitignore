@@ -1,0 +1,10 @@
+.env
+.venv/
+node_modules/
+__pycache__/
+dist/
+build/
+*.log
+.vscode/
+data/raw/*
+!data/raw/.gitkeep

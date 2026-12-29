@@ -1,0 +1,24 @@
+# Arquitectura (propuesta, sin implementar)
+## Flujo
+lotes GeoJSON + series satelitales y de clima -> limpieza -> comparación histórica -> prioridad -> tablero
+## Módulos
+| Módulo | Responsabilidad | Entrada | Salida |
+|---|---|---|---|
+| ingesta | Validar y leer archivos | GeoJSON, CSV | tablas |
+| indicadores | Agregar por lote y fecha | observaciones | series |
+| anomalias | Comparar con años anteriores | series | desvíos y confianza |
+| prioridad | Asignar estado y orden | desvíos | ranking con motivo |
+| app | Mapa, series y ranking | ranking | tablero |
+## Datos (tablas o formatos)
+- lotes.geojson: lote_id, cultivo, fecha_siembra (opcional), geometría en WGS84.
+- observaciones.csv: lote_id, fecha, variable, valor, unidad, fuente, calidad.
+- alertas.csv: lote_id, fecha, estado, puntaje, confianza, motivo.
+## Decisiones técnicas
+| Decisión | Motivo | Alternativa descartada |
+|---|---|---|
+| Python y Streamlit | Prototipo rápido | Frontend separado |
+| Reglas estadísticas primero | Explicables y sin datos etiquetados | Modelo de aprendizaje desde el inicio |
+| CSV y GeoJSON locales | Simple para el MVP | Base de datos espacial |
+| Procesar imágenes fuera del MVP y cargar series | Reduce dependencias | Descarga automática de ráster |
+## Limitaciones conocidas
+No diagnostica causas. Los umbrales no están calibrados. No funciona en tiempo real.
