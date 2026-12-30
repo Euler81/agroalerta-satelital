@@ -93,3 +93,38 @@ def test_upload_file_shows_sin_datos():
     df = at.dataframe[0].value
     assert (df['estado'] == 'Sin datos').all()
 
+def test_sin_datos_estado_mapa():
+    # Caso donde se carga un GeoJSON pero no hay datos calculados, debe marcarse 'Sin datos' en el mapa
+    data = {
+        "type": "FeatureCollection",
+        "features": [
+            {"type": "Feature", "properties": {"lote_id": "L1", "cultivo": "soja"}, "geometry": {"type": "Polygon", "coordinates": [[[0, 0], [0, 1], [1, 1], [1, 0], [0, 0]]]}}
+        ]
+    }
+    at = AppTest.from_file("../app/main.py", default_timeout=10).run()
+    at.file_uploader[0].upload(content=json.dumps(data).encode(), filename="test.geojson")
+    at.run()
+    
+    # El estado debe ser 'Sin datos'
+    df = at.dataframe[0].value
+    assert df.loc[df["lote_id"] == "L1", "estado"].iloc[0] == "Sin datos"
+
+
+def test_archivo_subido_no_muestra_series_inventadas():
+    anillo = [[0, 0], [0, 0.01], [0.01, 0.01], [0.01, 0], [0, 0]]
+    data = {"type": "FeatureCollection", "features": [
+        {"type": "Feature", "properties": {"lote_id": "L1", "cultivo": "soja"},
+         "geometry": {"type": "Polygon", "coordinates": [anillo]}}]}
+    at = AppTest.from_file("../app/main.py", default_timeout=10).run()
+    at.file_uploader[0].upload(content=json.dumps(data).encode(), filename="l.geojson")
+    at.run()
+    assert len(at.exception) == 0
+    assert len(at.get("vega_lite_chart")) == 0
+    assert any(b.label == "Consultar Sentinel-2" for b in at.button)
+
+
+def test_boton_activa_demostracion():
+    at = AppTest.from_file("../app/main.py", default_timeout=10).run()
+    at.button[0].click().run()
+    assert len(at.exception) == 0
+    assert at.toggle[0].value is True

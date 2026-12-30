@@ -8,3 +8,7 @@
 - Creación de estructura inicial: app/, src/agroalerta/ y tests/.
 - Implementación de app mínima en Streamlit y prueba inicial.
 
+
+## Sentinel-2 y tablero
+- Consulta de Sentinel-2 por lote y rediseño del tablero.
+- Corregido: se quitan los gráficos con números al azar.

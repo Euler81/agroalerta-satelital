@@ -73,3 +73,6 @@ Privacidad: los límites y rindes de los lotes requieren permiso.
 - Usuario colaborador y datos de validación.
 - Bases, fechas y requisitos de la convocatoria, si se presenta a una.
 - Disponibilidad del nombre.
+
+## Agregado al alcance
+- RF-08 Consulta Sentinel-2 por lote | Aceptación: muestra fecha, fuente, NDVI, NDMI y píxeles válidos, sin asignar alertas.

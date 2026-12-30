@@ -19,3 +19,10 @@ Antes de usar una fuente: comprobar cobertura en la zona, frecuencia, resolució
 | Campo (colaborador) | Lotes, siembra, observaciones, rinde | Con permiso | Acuerdo con el titular | Pendiente |
 
 Antes de usar una fuente: comprobar cobertura en la zona, frecuencia, resolución y licencia.
+
+## Sentinel-2 L2A en uso
+Catálogo Earth Search (https://github.com/element84/earth-search), colección `sentinel-2-l2a`,
+consultado el 2026-12-29. El servicio no garantiza disponibilidad. Atribución: "Contiene datos
+Copernicus Sentinel modificados". Verificar las condiciones oficiales antes de redistribuir.
+Si `earthsearch:boa_offset_applied` es verdadero, no se vuelve a aplicar el desplazamiento.
+Pendiente: conexión real verificada y cobertura 2018/19.

@@ -8,3 +8,4 @@ build/
 .vscode/
 data/raw/*
 !data/raw/.gitkeep
+data/processed/

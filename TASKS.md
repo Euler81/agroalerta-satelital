@@ -37,3 +37,6 @@
 ## Fase 3: entrega
 - [ ] Probar en una copia limpia del repositorio
 - [ ] Probar con datos reales y actualizar README
+
+## Sentinel-2
+- [ ] RF-08: verificar la conexión real con lotes de ejemplo | Aceptación: aparece al menos una fecha útil o un mensaje claro.
