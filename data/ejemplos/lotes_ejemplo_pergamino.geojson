@@ -1,0 +1,73 @@
+{
+ "type": "FeatureCollection",
+ "features": [
+  {
+   "type": "Feature",
+   "properties": {
+    "lote_id": "EJEMPLO-A",
+    "cultivo": "soja"
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -60.665,
+       -33.82
+      ],
+      [
+       -60.661,
+       -33.82
+      ],
+      [
+       -60.661,
+       -33.817
+      ],
+      [
+       -60.665,
+       -33.817
+      ],
+      [
+       -60.665,
+       -33.82
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "lote_id": "EJEMPLO-B",
+    "cultivo": "soja"
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       -60.65,
+       -33.825
+      ],
+      [
+       -60.646,
+       -33.825
+      ],
+      [
+       -60.646,
+       -33.822
+      ],
+      [
+       -60.65,
+       -33.822
+      ],
+      [
+       -60.65,
+       -33.825
+      ]
+     ]
+    ]
+   }
+  }
+ ]
+}

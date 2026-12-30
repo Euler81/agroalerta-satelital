@@ -231,3 +231,10 @@ Cada evaluación usará solo información anterior a la fecha analizada. Las met
 
 ## Licencia
 A definir.
+
+## Consulta de Sentinel-2
+Con un archivo de lotes cargado, elegí un lote y un período y tocá **Consultar Sentinel-2**.
+Requiere internet. Se calculan medianas de NDVI y NDMI con píxeles de vegetación o suelo
+(clases SCL 4 y 5); con menos del 60 % válido no se informa valor. Los resultados se guardan en
+`data/processed/`. No genera alertas. Para probar: `data/ejemplos/lotes_ejemplo_pergamino.geojson`
+(polígonos de ejemplo, no son lotes reales).

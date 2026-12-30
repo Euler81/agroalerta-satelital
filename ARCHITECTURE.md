@@ -22,3 +22,7 @@ lotes GeoJSON + series satelitales y de clima -> limpieza -> comparación histó
 | Procesar imágenes fuera del MVP y cargar series | Reduce dependencias | Descarga automática de ráster |
 ## Limitaciones conocidas
 No diagnostica causas. Los umbrales no están calibrados. No funciona en tiempo real.
+
+## Sentinel-2 (`src/agroalerta/sentinel.py`)
+GeoJSON -> búsqueda STAC -> recorte de imágenes (rasterio, grilla de 20 m) -> máscara SCL ->
+NDVI y NDMI -> CSV en `data/processed/`. Reemplaza la decisión de no procesar imágenes en el MVP.

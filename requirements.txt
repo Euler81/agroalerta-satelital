@@ -5,3 +5,4 @@ folium==0.20.0
 streamlit-folium==0.26.0
 pytest==8.4.2
 ruff==0.14.0
+rasterio==1.4.4
