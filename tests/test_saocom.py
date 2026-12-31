@@ -1,7 +1,9 @@
 """Pruebas de SAOCOM con GeoTIFF sintéticos temporales."""
 import base64
 import io
+import urllib.error
 import zipfile
+from datetime import date
 
 import folium
 import numpy as np
@@ -15,6 +17,7 @@ from agroalerta.saocom import (
     capa,
     clasificar_saocom,
     colorear,
+    descargar,
     leer_valor_lote,
 )
 
@@ -91,3 +94,23 @@ def test_el_mapa_conserva_el_color_de_la_clase():
     superpuesta = folium.raster_layers.ImageOverlay(image=imagen, bounds=[[0, 0], [1, 1]])
     png = base64.b64decode(superpuesta.url.split(",")[1])
     assert Image.open(io.BytesIO(png)).convert("RGBA").getpixel((1, 1)) == (102, 189, 99, 255)
+
+
+def test_descarga_prueba_psm_y_luego_krigeado(tmp_path):
+    contenido = io.BytesIO()
+    with zipfile.ZipFile(contenido, "w") as z:
+        z.writestr("mapa.tif", "sintetico")
+
+    def abrir(url, timeout):
+        if "_PSM_" in url:
+            raise urllib.error.HTTPError(url, 404, "no existe", None, None)
+        return io.BytesIO(contenido.getvalue())
+
+    ruta = descargar(date(2023, 1, 31), tmp_path, abrir)
+    assert ruta.name == "CONAE_MOD_MHS_DSS_PSMKR_20230131_v001.zip" and ruta.exists()
+
+
+def test_descarga_rechaza_una_pagina_de_error(tmp_path):
+    with pytest.raises(ValueError, match="zip"):
+        descargar(date(2023, 1, 31), tmp_path, lambda url, timeout: io.BytesIO(b"<html>"))
+    assert not list(tmp_path.iterdir())

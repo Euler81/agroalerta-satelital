@@ -31,10 +31,11 @@ def limites(geometria):
     return min(xs), min(ys), max(xs), max(ys)
 
 
-def buscar_escenas(geometria, inicio, fin, abrir=urllib.request.urlopen, max_paginas=5):
+def buscar_escenas(geometria, inicio, fin, abrir=urllib.request.urlopen, max_paginas=5,
+                   url=URL_BUSQUEDA, coleccion=COLECCION):
     """Busca escenas que tocan el lote entre dos fechas (AAAA-MM-DD)."""
     consulta = {
-        "collections": [COLECCION],
+        "collections": [coleccion],
         "bbox": list(limites(geometria)),
         "datetime": f"{inicio}T00:00:00Z/{fin}T23:59:59Z",
         "limit": 100,
@@ -42,7 +43,7 @@ def buscar_escenas(geometria, inicio, fin, abrir=urllib.request.urlopen, max_pag
     escenas = []
     for _ in range(max_paginas):
         pedido = urllib.request.Request(
-            URL_BUSQUEDA,
+            url,
             data=json.dumps(consulta).encode(),
             headers={"Content-Type": "application/json"},
         )

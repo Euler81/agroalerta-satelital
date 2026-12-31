@@ -10,7 +10,15 @@ import streamlit as st
 from streamlit_folium import st_folium
 
 from agroalerta.ingesta import validar_geojson
-from agroalerta.saocom import CLASES, buscar_archivo, capa, clasificar_saocom, leer_valor_lote
+from agroalerta import sentinel1
+from agroalerta.saocom import (
+    CLASES,
+    capa,
+    clasificar_saocom,
+    descargar,
+    leer_valor_lote,
+    listar_archivos,
+)
 from agroalerta.sentinel import (
     COLOR_DESCARTADO,
     ESCALA_NDVI,
@@ -123,7 +131,24 @@ def leyenda(items):
         for nombre, color in items), unsafe_allow_html=True)
 
 
-saocom = None if modo_demo else buscar_archivo(CARPETA_SAOCOM)
+saocom = None
+if not modo_demo:
+    with st.sidebar:
+        st.header("SAOCOM · CONAE")
+        fecha_nueva = st.date_input("Fecha del mapa", date(2023, 1, 31),
+                                    min_value=date(2020, 6, 1))
+        if st.button("Descargar mapa"):
+            try:
+                with st.spinner("Descargando de CONAE..."):
+                    descargar(fecha_nueva, CARPETA_SAOCOM)
+                st.session_state["mapa_saocom"] = fecha_nueva
+            except Exception as error:  # red o fecha sin producto
+                st.error(f"No se pudo descargar: {error}")
+        disponibles = {a["fecha"]: a for a in listar_archivos(CARPETA_SAOCOM)}
+        if disponibles:
+            elegida = st.selectbox("Mapa en uso", list(disponibles), key="mapa_saocom",
+                                   format_func=lambda f: f.strftime("%d/%m/%Y"))
+            saocom = disponibles[elegida]
 error_saocom = None
 
 
@@ -259,9 +284,57 @@ else:
                                f"{fila['pct_valido']:.0f} %. Contiene datos Copernicus "
                                "Sentinel modificados.")
 
+        st.subheader("Radar · Sentinel-1")
+        if st.button("Consultar Sentinel-1", disabled=inicio > fin):
+            barra = st.progress(0.0, text="Leyendo radar; puede tardar varios minutos.")
+            try:
+                st.session_state["radar"] = (
+                    pedido,
+                    sentinel1.serie_lote(elegido, geometria, inicio, fin, avance=barra.progress),
+                )
+            except Exception as error:  # red, permiso o lectura
+                st.error(f"No se pudo consultar Sentinel-1: {error}")
+            barra.empty()
+        radar = st.session_state.get("radar")
+        if radar and radar[0] == pedido:
+            tabla_radar = radar[1]
+            utiles_radar = tabla_radar.dropna(subset=["vv_db", "vh_db"])
+            if utiles_radar.empty:
+                st.write("Sin observaciones de radar útiles en ese período.")
+            else:
+                ultima = utiles_radar.iloc[-1]
+                a, b, c = st.columns(3)
+                a.metric("Última pasada útil", str(ultima["fecha"]))
+                b.metric("VV (dB)", f"{ultima['vv_db']:.1f}")
+                c.metric("VH (dB)", f"{ultima['vh_db']:.1f}")
+                st.line_chart(utiles_radar.set_index(
+                    pd.to_datetime(utiles_radar["fecha"]))[["vv_db", "vh_db"]])
+                if utiles_radar["orbita"].nunique() > 1:
+                    st.caption("Hay órbitas distintas: parte de los saltos puede deberse al "
+                               "ángulo de observación.")
+                st.caption("Retrodispersión del radar; por sí sola no mide humedad ni "
+                           "confirma anegamiento. Sentinel-1 RTC (Catalyst, Microsoft), "
+                           "CC BY 4.0. Contiene datos Copernicus Sentinel modificados.")
+                st.download_button("Descargar CSV de radar", tabla_radar.to_csv(index=False),
+                                   "sentinel1.csv", "text/csv")
+                if st.button("Ver imagen de radar"):
+                    try:
+                        with st.spinner("Descargando el recorte..."):
+                            st.session_state["imagen_radar"] = (
+                                (pedido, ultima["escena"]),
+                                sentinel1.imagen_escena(geometria, ultima["fecha"],
+                                                        ultima["escena"]),
+                            )
+                    except Exception as error:
+                        st.error(f"Imagen no disponible: {error}")
+                vista = st.session_state.get("imagen_radar")
+                if vista and vista[0] == (pedido, ultima["escena"]):
+                    st.image(vista[1], width=600, caption=f"Radar VV · {ultima['fecha']} · "
+                             "oscuro: poca señal (suele incluir agua en calma)")
+
         st.subheader("Humedad de suelo · SAOCOM")
         if saocom is None:
-            st.write("Sin dato SAOCOM: no hay un archivo en data/raw/saocom/.")
+            st.write("Sin dato SAOCOM: descargá un mapa desde el panel lateral.")
         else:
             try:
                 percentil = leer_valor_lote(geometria, saocom["ruta"])
@@ -282,4 +355,5 @@ st.divider()
 estado_saocom = (f"archivo descargado del {saocom['fecha']:%d/%m/%Y}"
                  if saocom and not error_saocom else "sin archivo cargado")
 st.caption(f"Fuentes · Sentinel-2: disponible a pedido · SAOCOM: {estado_saocom} · "
-           "Sentinel-1: pendiente. Una alerta indica dónde mirar, no diagnostica la causa.")
+           "Sentinel-1: disponible a pedido. Una alerta indica dónde mirar, no diagnostica "
+           "la causa.")

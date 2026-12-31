@@ -5,7 +5,7 @@ import pandas as pd
 
 from streamlit.testing.v1 import AppTest
 
-from agroalerta import sentinel
+from agroalerta import sentinel, sentinel1
 
 
 def test_app_starts():
@@ -168,3 +168,25 @@ def test_consulta_e_imagenes_sentinel(tmp_path, monkeypatch):
     next(b for b in at.button if b.label == "Ver imágenes").click().run()
     assert len(at.exception) == 0 and len(at.error) == 0
     assert len(at.get("image")) == 2
+
+
+def test_consulta_sentinel1_en_la_app(tmp_path, monkeypatch):
+    """Recorre los botones de radar con datos sintéticos, sin internet."""
+    serie = pd.DataFrame([{"lote_id": "L1", "fecha": "2023-01-31", "vv_db": -10.0,
+                           "vh_db": -18.0, "pct_valido": 100.0, "orbita": "descending 68",
+                           "escena": "S", "fuente": "sintética"}])
+    monkeypatch.setenv("AGROALERTA_SAOCOM_DIR", str(tmp_path))
+    monkeypatch.setattr(sentinel1, "serie_lote", lambda *a, **k: serie)
+    monkeypatch.setattr(sentinel1, "imagen_escena",
+                        lambda *a: np.zeros((10, 10, 3), dtype="uint8"))
+    anillo = [[0, 0], [0, 0.01], [0.01, 0.01], [0.01, 0], [0, 0]]
+    data = {"type": "FeatureCollection", "features": [
+        {"type": "Feature", "properties": {"lote_id": "L1", "cultivo": "soja"},
+         "geometry": {"type": "Polygon", "coordinates": [anillo]}}]}
+    at = AppTest.from_file("../app/main.py", default_timeout=10).run()
+    at.file_uploader[0].upload(content=json.dumps(data).encode(), filename="l.geojson")
+    at.run()
+    next(b for b in at.button if b.label == "Consultar Sentinel-1").click().run()
+    next(b for b in at.button if b.label == "Ver imagen de radar").click().run()
+    assert len(at.exception) == 0 and len(at.error) == 0
+    assert len(at.get("image")) == 1

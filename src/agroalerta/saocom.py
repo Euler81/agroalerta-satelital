@@ -1,6 +1,9 @@
 """Humedad de suelo SAOCOM (PSM de CONAE) leída de archivos descargados."""
+import io
 import math
 import re
+import urllib.error
+import urllib.request
 import zipfile
 from contextlib import contextmanager
 from datetime import datetime
@@ -34,18 +37,46 @@ def clasificar_saocom(valor):
     return next(nombre for limite, nombre, _ in CLASES if valor < limite)
 
 
-def buscar_archivo(carpeta):
-    """El archivo más reciente; si hay dos del mismo día, prefiere el PSM sin krigear."""
+URL_DESCARGA = "https://geodescargas.conae.gov.ar/descargas/productos/"
+
+
+def descargar(fecha, carpeta, abrir=urllib.request.urlopen):
+    """Baja el mapa de una fecha; intenta el PSM y, si no existe, el krigeado."""
+    for producto in ("PSM", "PSMKR"):
+        nombre = f"CONAE_MOD_MHS_DSS_{producto}_{fecha:%Y%m%d}_v001.zip"
+        try:
+            with abrir(URL_DESCARGA + nombre, timeout=60) as respuesta:
+                contenido = respuesta.read(50_000_000)
+        except urllib.error.HTTPError as error:
+            if error.code == 404:
+                continue
+            raise
+        if not zipfile.is_zipfile(io.BytesIO(contenido)):
+            raise ValueError("CONAE no devolvió un archivo .zip válido.")
+        destino = Path(carpeta)
+        destino.mkdir(parents=True, exist_ok=True)
+        (destino / nombre).write_bytes(contenido)
+        return destino / nombre
+    raise ValueError(f"CONAE no tiene un mapa para el {fecha:%d/%m/%Y}.")
+
+
+def listar_archivos(carpeta):
+    """Un archivo por fecha, de la más reciente a la más antigua."""
     candidatos = []
     for ruta in Path(carpeta).glob("*"):
         hallado = PATRON.search(ruta.name)
         if hallado:
             fecha = datetime.strptime(hallado[2], "%Y%m%d").date()
             candidatos.append((fecha, hallado[1] == "PSM", ruta.suffix == ".tif", ruta))
-    if not candidatos:
-        return None
-    fecha, sin_krigear, _, ruta = max(candidatos)
-    return {"ruta": ruta, "fecha": fecha, "krigeado": not sin_krigear}
+    por_fecha = {}
+    for fecha, sin_krigear, _, ruta in sorted(candidatos):
+        por_fecha[fecha] = {"ruta": ruta, "fecha": fecha, "krigeado": not sin_krigear}
+    return [por_fecha[f] for f in sorted(por_fecha, reverse=True)]
+
+
+def buscar_archivo(carpeta):
+    """El más reciente; si hay dos del mismo día, prefiere el PSM sin krigear."""
+    return next(iter(listar_archivos(carpeta)), None)
 
 
 @contextmanager

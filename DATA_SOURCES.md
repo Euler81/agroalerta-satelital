@@ -29,3 +29,11 @@ Pendiente: conexión real verificada y cobertura 2018/19.
 
 ## SAOCOM PSM en uso
 GeoCatálogo de CONAE, descarga manual. Píxel de ~1 km. 0 sin dato, 255 máscara. Atribución: "Producto SAOCOM® - ©CONAE - año de adquisición. Todos los derechos reservados".
+
+## Sentinel-1 RTC
+Planetary Computer, colección `sentinel-1-rtc` (CC BY 4.0; Catalyst y Microsoft). La página
+oficial indica que requiere cuenta: el permiso anónimo puede dejar de funcionar. Consultado el
+2026-12-30. Conexión real pendiente de verificar.
+
+## Descarga de SAOCOM
+Desde geodescargas.conae.gov.ar, por fecha (PSM y, si no existe, PSMKR).

@@ -1,244 +1,72 @@
 # AgroAlerta Satelital
 
-**Detectar a tiempo, decidir mejor.** Alertas agrícolas por lote para la región pampeana argentina.
+**Detectar a tiempo, decidir mejor.** Seguimiento satelital de lotes para la región pampeana argentina.
 
-> **Estado: en desarrollo (Fase 1).** Este documento describe lo planificado.
+> **Estado: prototipo en desarrollo.** Consulta y muestra datos satelitales por lote. Todavía **no detecta anomalías ni genera alertas**, y no está validado con datos de campo.
 
-## Contenido
-[Problema](#problema) · [Solución](#solución) · [Alcance](#alcance-del-prototipo) · [Datos](#satélites-y-datos) · [Funcionamiento](#funcionamiento) · [Instalación](#instalación) · [Validación](#validación) · [Hoja de ruta](#hoja-de-ruta) · [Limitaciones](#limitaciones)
+## Qué hace hoy
+- Carga lotes desde un archivo GeoJSON y rechaza archivos inválidos con un mensaje.
+- Consulta **Sentinel-2** y calcula NDVI y NDMI por lote y fecha.
+- Muestra imágenes de color natural y NDVI.
+- Muestra la humedad de suelo **SAOCOM** (PSM de CONAE) por fecha.
+- Consulta el radar **Sentinel-1** (VV y VH).
+- Incluye un modo demostración con datos sintéticos rotulados.
 
-## Problema
-Un asesor o productor no puede recorrer todos los lotes a la vez. AgroAlerta busca indicar cuáles conviene revisar primero ante señales de falta de agua. Esta necesidad es una hipótesis a validar con usuarios.
-
-## Solución
-Un tablero web con mapa de lotes, evolución temporal y un ranking de prioridad.
-
-| Estado | Significado |
+| Satélite | Estado |
 |---|---|
-| Normal | Sin desvíos relevantes |
-| Atención | Cambio que conviene seguir |
-| Urgente | Desvío fuerte, revisar primero |
-| Sin datos | No hay información suficiente para evaluar |
+| Sentinel-2 | Conectado, consulta a pedido (requiere internet) |
+| SAOCOM | Descarga por fecha desde la app |
+| Sentinel-1 | Consulta a pedido (puede requerir cuenta) |
 
-Cada alerta mostrará fecha, fuente, motivo y nivel de confianza.
+## Alcance inicial
+Pergamino, soja y estrés hídrico. Campaña de prueba 2022/23.
 
-**Usuarios:** asesores agronómicos (principal), productores, cooperativas y aseguradoras.
-
-## Alcance del prototipo
-Propuesta a confirmar por el equipo.
-
-| Aspecto | Definición |
-|---|---|
-| Zona | Partido de Pergamino, Buenos Aires |
-| Cultivo | Soja |
-| Problema | Estrés hídrico |
-| Campaña de prueba | 2022/23 |
-| Comparación | Campañas 2018/19 a 2021/22, según disponibilidad |
-| Plazo | 8 semanas, salvo que una convocatoria exija menos |
-
-Quedan fuera: diagnóstico de plagas y enfermedades, predicción de rinde, recomendaciones de riego o insumos y aplicación móvil. El anegamiento queda para una etapa posterior.
-
-## Satélites y datos
-| Fuente | Aporte | Etapa |
-|---|---|---|
-| Sentinel-2 | Imágenes ópticas: vigor y agua en la vegetación | Inicial |
-| Registros de lluvia | Contexto meteorológico (proveedor a definir) | Inicial |
-| SAOCOM (CONAE) | Radar en banda L: humedad del suelo | Posterior, tras revisar acceso y cobertura |
-| Sentinel-1 | Radar: detección de agua en superficie | Posterior (anegamiento) |
-
-El prototipo cargará series ya procesadas; no descargará ni procesará imágenes. Antes de usar cada fuente se revisarán sus condiciones. Ver [DATA_SOURCES.md](DATA_SOURCES.md).
-
-## Funcionamiento
-```mermaid
-flowchart LR
-    A[Lotes y series de datos] --> B[Limpieza]
-    B --> C[Comparación histórica]
-    C --> D[Prioridad y confianza]
-    D --> E[Mapa y ranking]
-```
-
-Indicadores principales (bandas de Sentinel-2):
-
-- **NDVI** = (B8 − B4) / (B8 + B4), asociado al vigor.
-- **NDMI** = (B8A − B11) / (B8A + B11), asociado al agua en la vegetación.
-
-La primera versión usará reglas estadísticas explicables. Un modelo de aprendizaje automático se evaluará cuando haya datos de campo suficientes.
-
-## Tecnología y estructura
-Python 3.13, Streamlit, pandas, NumPy y Folium. Estructura prevista:
-
-```
-app/              tablero
-src/agroalerta/   ingesta, indicadores, anomalías, prioridad
-tests/            pruebas
-data/raw/         datos locales, no versionados
-```
-
-## Instalación
-Por ahora solo instala las dependencias.
-
-```bash
+## Instalación (Windows, Python 3.13)
+```powershell
 py -3.13 -m venv .venv
-source .venv/bin/activate      # Windows: .venv\Scripts\activate
-pip install -r requirements.txt
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
 ```
 
-La ejecución y las pruebas están disponibles al completar la fase 1. Los comandos previstos figuran en [AGENTS.md](AGENTS.md).
+## Uso
+```powershell
+$env:PYTHONPATH="src"
+streamlit run app/main.py
+```
+1. Cargá `data/ejemplos/lotes_ejemplo_pergamino.geojson` (polígonos inventados, no son lotes reales).
+2. Elegí un lote y un período, y tocá **Consultar Sentinel-2**.
+3. Elegí una fecha y tocá **Ver imágenes**.
 
-## Validación
-Se compararán las alertas de campañas pasadas con observaciones de campo, midiendo:
+Para SAOCOM, elegí la fecha en el panel lateral y tocá **Descargar mapa**.
 
-- aciertos y falsas alarmas;
-- problemas no detectados;
-- días de anticipación.
+Si Sentinel-1 pide cuenta, definí tu clave antes de abrir la app, sin guardarla en el repositorio:
+`$env:PC_SDK_SUBSCRIPTION_KEY="tu-clave"`.
 
-Cada evaluación usará solo información anterior a la fecha analizada. Las metas están por definir.
+## Pruebas
+```powershell
+python -m pytest -v
+ruff check .
+```
+Las pruebas usan datos sintéticos y no necesitan internet.
 
-## Hoja de ruta
-- [x] Confirmar alcance, usuario colaborador y fuentes
-- [ ] Construir la base del proyecto y cargar lotes
-- [ ] Calcular series, anomalías y ranking
-- [ ] Integrar el mapa y el tablero
-- [ ] Validar con una campaña pasada
-- [ ] Extender a otras zonas pampeanas, validando cada una
+## Cómo leer los datos
+- **NDVI** se asocia al vigor de la vegetación y **NDMI** a su contenido de agua.
+- Se usan píxeles de vegetación o suelo; con menos del 60 % válido no se informa valor.
+- **SAOCOM** es un percentil frente al historial, no un porcentaje de humedad. Su píxel mide cerca de 1 km.
 
-## Limitaciones
-- Una anomalía indica dónde mirar, no la causa.
-- Las nubes pueden impedir observaciones ópticas.
-- Un historial corto produce resultados preliminares.
-- Sin datos de campo no se puede medir el acierto de las alertas.
-- Los límites y rindes de lotes reales requieren permiso de su titular.
+## Limitaciones y próximos pasos
+- Falta comparar con campañas anteriores para detectar anomalías.
+- Falta validar con un asesor y con observaciones de campo.
+- Una señal indica dónde mirar, no diagnostica la causa.
+
+## Atribuciones
+- Contiene datos Copernicus Sentinel modificados.
+- Sentinel-1 RTC: Catalyst y Microsoft, CC BY 4.0.
+- Producto SAOCOM® - ©CONAE - año de adquisición. Todos los derechos reservados.
+- Fondo del mapa: Esri World Imagery.
 
 ## Documentación
 [Requisitos](PRD.md) · [Arquitectura](ARCHITECTURE.md) · [Tareas](TASKS.md) · [Fuentes](DATA_SOURCES.md) · [Cambios](CHANGELOG.md)
 
 ## Licencia
 A definir.
-
-# AgroAlerta Satelital
-
-**Detectar a tiempo, decidir mejor.** Alertas agrícolas por lote para la región pampeana argentina.
-
-> **Estado: idea, en etapa de diseño.** Todavía no hay código, integración con satélites ni resultados validados. Este documento describe lo planificado.
-
-## Contenido
-[Problema](#problema) · [Solución](#solución) · [Alcance](#alcance-del-prototipo) · [Datos](#satélites-y-datos) · [Funcionamiento](#funcionamiento) · [Instalación](#instalación) · [Validación](#validación) · [Hoja de ruta](#hoja-de-ruta) · [Limitaciones](#limitaciones)
-
-## Problema
-Un asesor o productor no puede recorrer todos los lotes a la vez. AgroAlerta busca indicar cuáles conviene revisar primero ante señales de falta o exceso de agua. Esta necesidad es una hipótesis a validar con usuarios.
-
-## Solución
-Un tablero web con mapa de lotes, evolución temporal y un ranking de prioridad.
-
-| Estado | Significado |
-|---|---|
-| Normal | Sin desvíos relevantes |
-| Atención | Cambio que conviene seguir |
-| Urgente | Desvío fuerte, revisar primero |
-| Sin datos | No hay información suficiente para evaluar |
-
-Cada alerta mostrará fecha, fuente, motivo y nivel de confianza.
-
-**Usuarios:** asesores agronómicos (principal), productores, cooperativas y aseguradoras.
-
-## Alcance del prototipo
-Propuesta a confirmar por el equipo.
-
-| Aspecto | Definición |
-|---|---|
-| Zona | Partido de Pergamino, Buenos Aires |
-| Cultivo | Soja |
-| Problema | Estrés hídrico |
-| Campaña de prueba | 2022/23 |
-| Comparación | Campañas 2018/19 a 2021/22, según disponibilidad |
-| Plazo | 8 semanas, salvo que una convocatoria exija menos |
-
-Quedan fuera: diagnóstico de plagas y enfermedades, predicción de rinde, recomendaciones de riego o insumos y aplicación móvil.
-
-## Satélites y datos
-| Fuente | Aporte | Etapa |
-|---|---|---|
-| Sentinel-2 | Imágenes ópticas: vigor y agua en la vegetación | Inicial |
-| Registros de lluvia | Contexto meteorológico (proveedor a definir) | Inicial |
-| SAOCOM (CONAE) | Radar en banda L: humedad del suelo | Posterior, tras revisar acceso y cobertura |
-| Sentinel-1 | Radar: detección de agua en superficie | Posterior, para anegamiento |
-
-El prototipo cargará series ya procesadas; no descargará ni procesará imágenes. Antes de usar cada fuente se revisarán sus condiciones. Ver [DATA_SOURCES.md](DATA_SOURCES.md).
-
-## Funcionamiento
-```mermaid
-flowchart LR
-    A[Lotes y series de datos] --> B[Limpieza]
-    B --> C[Comparación histórica]
-    C --> D[Prioridad y confianza]
-    D --> E[Mapa y ranking]
-```
-
-Indicadores principales (bandas de Sentinel-2):
-
-- **NDVI** = (B8 − B4) / (B8 + B4), asociado al vigor.
-- **NDMI** = (B8A − B11) / (B8A + B11), asociado al agua en la vegetación.
-
-La primera versión usará reglas estadísticas explicables. Un modelo de aprendizaje automático se evaluará cuando haya datos de campo suficientes.
-
-## Tecnología y estructura
-Python 3.13, Streamlit, pandas, NumPy y Folium. Estructura prevista:
-
-```
-app/              tablero
-src/agroalerta/   ingesta, indicadores, anomalías, prioridad
-tests/            pruebas
-data/raw/         datos locales, no versionados
-```
-
-## Instalación
-Por ahora solo instala las dependencias.
-
-```bash
-py -3.13 -m venv .venv
-source .venv/bin/activate      # Windows: .venv\Scripts\activate
-pip install -r requirements.txt
-```
-
-La ejecución y las pruebas estarán disponibles al completar la primera fase. Los comandos previstos figuran en [AGENTS.md](AGENTS.md).
-
-## Validación
-Se compararán las alertas de campañas pasadas con observaciones de campo, midiendo:
-
-- aciertos y falsas alarmas;
-- problemas no detectados;
-- días de anticipación.
-
-Cada evaluación usará solo información anterior a la fecha analizada. Las metas están por definir.
-
-## Hoja de ruta
-- [ ] Confirmar alcance, usuario colaborador y fuentes
-- [ ] Construir la base del proyecto y cargar lotes
-- [ ] Calcular series, anomalías y ranking
-- [ ] Integrar el mapa y el tablero
-- [ ] Validar con una campaña pasada
-- [ ] Extender a otras zonas pampeanas, validando cada una
-
-## Limitaciones
-- Una anomalía indica dónde mirar, no la causa.
-- Las nubes pueden impedir observaciones ópticas.
-- Un historial corto produce resultados preliminares.
-- Sin datos de campo no se puede medir el acierto de las alertas.
-- Los límites y rindes de lotes reales requieren permiso de su titular.
-
-## Documentación
-[Requisitos](PRD.md) · [Arquitectura](ARCHITECTURE.md) · [Tareas](TASKS.md) · [Fuentes](DATA_SOURCES.md) · [Cambios](CHANGELOG.md)
-
-## Licencia
-A definir.
-
-## Consulta de Sentinel-2
-Con un archivo de lotes cargado, elegí un lote y un período y tocá **Consultar Sentinel-2**.
-Requiere internet. Se calculan medianas de NDVI y NDMI con píxeles de vegetación o suelo
-(clases SCL 4 y 5); con menos del 60 % válido no se informa valor. Los resultados se guardan en
-`data/processed/`. No genera alertas. Para probar: `data/ejemplos/lotes_ejemplo_pergamino.geojson`
-(polígonos de ejemplo, no son lotes reales).
-
-## Imágenes y capa SAOCOM
-- El mapa muestra el PSM de SAOCOM desde data/raw/saocom/ (.zip o .tif descargado a mano).
-- "Ver imágenes" muestra color natural y NDVI de Sentinel-2 (requiere internet).

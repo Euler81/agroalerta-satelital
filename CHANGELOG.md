@@ -15,3 +15,7 @@
 
 ## Imágenes satelitales
 - Color natural y NDVI de Sentinel-2; capa de humedad SAOCOM en el mapa.
+
+## Sentinel-1 y descarga SAOCOM
+- Consulta de radar por lote e imagen VV.
+- Descarga de mapas SAOCOM por fecha desde la app.

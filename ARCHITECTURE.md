@@ -29,3 +29,6 @@ NDVI y NDMI -> CSV en `data/processed/`. Reemplaza la decisión de no procesar i
 
 ## SAOCOM (`src/agroalerta/saocom.py`)
 Mediana por lote y capa por clases. Límites: cada límite pasa a la clase superior (2, 16, 84, 98); 100 es extremadamente húmedo. No cambia el estado del lote.
+
+## Sentinel-1 (`src/agroalerta/sentinel1.py`)
+VV y VH promediados en potencia lineal y mostrados en dB, con órbita. No estima humedad ni anegamiento.
