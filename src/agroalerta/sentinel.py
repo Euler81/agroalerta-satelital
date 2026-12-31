@@ -1,3 +1,6 @@
+import logging
+import tempfile
+
 """Sentinel-2 L2A desde Earth Search: NDVI y NDMI por lote.
 
 No genera alertas: solo entrega observaciones con fecha, fuente y calidad.
@@ -136,30 +139,61 @@ def observar(escena, geometria):
 
 
 def serie_lote(lote_id, geometria, inicio, fin, carpeta="data/processed", avance=None):
-    """Serie por fecha de un lote. Guarda el resultado para no descargarlo otra vez."""
-    clave = hashlib.sha256(
-        json.dumps([geometria, str(inicio), str(fin)], sort_keys=True).encode()
-    ).hexdigest()[:16]
-    archivo = Path(carpeta) / f"s2_{clave}.csv"
-    if archivo.exists():
-        tabla = pd.read_csv(archivo)
-        tabla["lote_id"] = lote_id
-        return tabla
+    """Serie por fecha de un lote. Guarda escenas individuales."""
+    carpeta_lote = Path(carpeta) / hashlib.sha256(json.dumps(geometria, sort_keys=True).encode()).hexdigest()[:16]
+    carpeta_lote.mkdir(parents=True, exist_ok=True)
 
+    # 1. Recuperar escenas ya procesadas
+    existentes = {}
+    for archivo in carpeta_lote.glob("*.csv"):
+        try:
+            df = pd.read_csv(archivo)
+            if not df.empty:
+                existentes[df.iloc[0]["escena"]] = df
+        except Exception:
+            archivo.unlink()  # Limpiar corruptos
+
+    # 2. Buscar nuevas escenas
     escenas = buscar_escenas(geometria, inicio, fin)
+    
     filas = []
-    for i, escena in enumerate(escenas, 1):
-        filas.append({"lote_id": lote_id, **observar(escena, geometria)})
+    # Asegurar orden de escenas por fecha para consistencia
+    escenas = sorted(escenas, key=lambda x: x["properties"]["datetime"])
+    
+    for escena in escenas:
+        if escena["id"] in existentes:
+            filas.append(existentes[escena["id"]])
+            continue
+            
+        try:
+            resultado = pd.DataFrame([{"lote_id": lote_id, **observar(escena, geometria)}])
+            # Guardar átomico usando nombre temporal único
+            temp_path = carpeta_lote / f"{escena['id']}_{hash(escena['id'])}.tmp"
+            resultado.to_csv(temp_path, index=False)
+            temp_path.replace(carpeta_lote / f"{escena['id']}.csv")
+            filas.append(resultado)
+        except Exception as e:
+            logging.warning(f"Error de lectura {escena['id']}: {e}")
+            # No agregamos nada a filas, para que se vuelva a intentar después
+        
         if avance:
-            avance(i / len(escenas))
-    tabla = pd.DataFrame(filas, columns=COLUMNAS)
-    if tabla.empty:
-        return tabla
-    # Si hay varias escenas en un día, queda la de más píxeles válidos
-    tabla = tabla.sort_values(["fecha", "pct_valido"]).drop_duplicates("fecha", keep="last")
-    archivo.parent.mkdir(parents=True, exist_ok=True)
-    tabla.to_csv(archivo, index=False)
-    return tabla.reset_index(drop=True)
+            avance(len(filas) / len(escenas))
+            
+    # SI HAY ESCENAS QUE NO SE PUDIERON LEER PERO ESTABAN EN LA BUSQUEDA, 
+    # DEBEMOS RETORNAR AUNQUE FALTEN DATOS SI YA TENEMOS ALGO
+    # ...
+        if not filas:
+            return pd.DataFrame(columns=COLUMNAS)
+        
+        # OBTENEMOS LA LISTA DE ESCENAS A BUSCAR
+        # ...
+
+
+    if not filas:
+        return pd.DataFrame(columns=COLUMNAS)
+        
+    tabla = pd.concat(filas, ignore_index=True)
+    return tabla.sort_values(["fecha", "pct_valido"]).drop_duplicates("fecha", keep="last").reset_index(drop=True)
 
 
 # (NDVI, color): suelo desnudo en marrón, vegetación densa en verde oscuro
