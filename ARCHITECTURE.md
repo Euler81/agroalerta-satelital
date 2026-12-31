@@ -32,3 +32,6 @@ Mediana por lote y capa por clases. Límites: cada límite pasa a la clase super
 
 ## Sentinel-1 (`src/agroalerta/sentinel1.py`)
 VV y VH promediados en potencia lineal y mostrados en dB, con órbita. No estima humedad ni anegamiento.
+
+## Calidad e historial
+Marcas ok, dudoso, pendiente y sin_datos en `calidad.py` (umbrales sin calibrar). Lluvia por lote en `clima.py`. Historial: `python -m agroalerta.procesar_lote LOTE INICIO FIN`.
