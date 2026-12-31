@@ -26,3 +26,6 @@ No diagnostica causas. Los umbrales no están calibrados. No funciona en tiempo 
 ## Sentinel-2 (`src/agroalerta/sentinel.py`)
 GeoJSON -> búsqueda STAC -> recorte de imágenes (rasterio, grilla de 20 m) -> máscara SCL ->
 NDVI y NDMI -> CSV en `data/processed/`. Reemplaza la decisión de no procesar imágenes en el MVP.
+
+## SAOCOM (`src/agroalerta/saocom.py`)
+Mediana por lote y capa por clases. Límites: cada límite pasa a la clase superior (2, 16, 84, 98); 100 es extremadamente húmedo. No cambia el estado del lote.

@@ -1,6 +1,8 @@
 import json
+import os
 from datetime import date
 from html import escape
+from pathlib import Path
 
 import folium
 import pandas as pd
@@ -8,9 +10,17 @@ import streamlit as st
 from streamlit_folium import st_folium
 
 from agroalerta.ingesta import validar_geojson
-from agroalerta.sentinel import limites, serie_lote
+from agroalerta.saocom import CLASES, buscar_archivo, capa, clasificar_saocom, leer_valor_lote
+from agroalerta.sentinel import (
+    COLOR_DESCARTADO,
+    ESCALA_NDVI,
+    buscar_escenas,
+    limites,
+    recorte,
+    serie_lote,
+)
 
-# Colores distinguibles también por luminosidad; el nombre siempre se escribe
+# Colores distinguibles también por luminosidad
 ESTADO_COLOR = {
     "Urgente": "#ff7a45",
     "Atención": "#ffd166",
@@ -23,6 +33,9 @@ DEMO = [
     ("DEMO-NORMAL", "soja", "Normal", "Sin desvíos relevantes", 0.95, -60.58),
     ("DEMO-SIN-DATOS", "trigo", "Sin datos", "Información insuficiente", 0.0, -60.52),
 ]
+CARPETA_SAOCOM = os.environ.get(
+    "AGROALERTA_SAOCOM_DIR", Path(__file__).resolve().parents[1] / "data" / "raw" / "saocom"
+)
 CAMPOS = ["lote_id", "cultivo", "estado", "motivo", "confianza"]
 
 st.set_page_config(page_title="AgroAlerta Satelital", page_icon="🛰️", layout="wide")
@@ -99,7 +112,23 @@ else:
     st.button("Probar demostración", on_click=activar_demo)
 
 
+def atribucion(fecha):
+    return f"Producto SAOCOM® - ©CONAE - {fecha.year}. Todos los derechos reservados"
+
+
+def leyenda(items):
+    st.markdown(" ".join(
+        f"<span style='white-space:nowrap;margin-right:14px'><span style='display:inline-block;"
+        f"width:12px;height:12px;background:rgb{color}'></span> {nombre}</span>"
+        for nombre, color in items), unsafe_allow_html=True)
+
+
+saocom = None if modo_demo else buscar_archivo(CARPETA_SAOCOM)
+error_saocom = None
+
+
 def dibujar_mapa():
+    global error_saocom
     mapa = folium.Map(location=[-33.89, -60.57], zoom_start=12, tiles=None)
     folium.TileLayer(
         tiles="https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/"
@@ -107,6 +136,19 @@ def dibujar_mapa():
         attr="Tiles © Esri — Esri, Maxar, Earthstar Geographics, GIS User Community",
         name="Esri World Imagery",
     ).add_to(mapa)
+
+    imagen = None
+    if geojson and saocom:
+        try:
+            imagen = capa([f["geometry"] for f in geojson["features"]], saocom["ruta"])
+        except Exception as error:  # archivo dañado o incompleto
+            error_saocom = str(error)
+    if imagen:
+        folium.raster_layers.ImageOverlay(
+            image=imagen[0], bounds=imagen[1], opacity=0.55,
+            name=f"SAOCOM {saocom['fecha']:%d/%m/%Y} (píxel de ~1 km)",
+        ).add_to(mapa)
+
     if geojson:
         cajas = []
         for feature, (_, fila) in zip(geojson["features"], tabla.iterrows()):
@@ -114,14 +156,23 @@ def dibujar_mapa():
             folium.GeoJson(
                 feature,
                 style_function=lambda _, c=color: {"color": c, "fillColor": c,
-                                                   "weight": 3, "fillOpacity": 0.45},
+                                                   "weight": 3,
+                                                   "fillOpacity": 0.05 if imagen else 0.45},
                 tooltip=escape(f"{fila['lote_id']} · {fila['cultivo']} · {fila['estado']}"),
             ).add_to(mapa)
             cajas.append(limites(feature["geometry"]))
         mapa.fit_bounds([[min(c[1] for c in cajas), min(c[0] for c in cajas)],
-                         [max(c[3] for c in cajas), max(c[2] for c in cajas)]])
+                         [max(c[3] for c in cajas), max(c[2] for c in cajas)]],
+                        padding=(80, 80) if imagen else (0, 0))
+
+    if imagen:
+        folium.LayerControl().add_to(mapa)
     st_folium(mapa, use_container_width=True, height=480, returned_objects=[])
     st.caption("Fondo satelital de referencia: es un mosaico, no una imagen actual.")
+    if imagen:
+        leyenda([(nombre, color) for _, nombre, color in CLASES])
+        st.caption(f"Capa SAOCOM del {saocom['fecha']:%d/%m/%Y}: humedad de suelo comparada "
+                   f"con el historial. {atribucion(saocom['fecha'])}.")
 
 
 if tabla is None:
@@ -184,6 +235,51 @@ else:
                 st.download_button("Descargar CSV", serie.to_csv(index=False),
                                    "sentinel2.csv", "text/csv")
 
+                st.subheader("Imágenes Sentinel-2")
+                dia = st.selectbox("Fecha de la imagen", utiles["fecha"].tolist()[::-1])
+                fila = utiles[utiles["fecha"] == dia].iloc[0]
+                clave = (pedido[0], fila["escena"])
+                if st.button("Ver imágenes"):
+                    try:
+                        with st.spinner("Descargando el recorte..."):
+                            escena = next(e for e in buscar_escenas(geometria, dia, dia)
+                                          if e["id"] == fila["escena"])
+                            st.session_state["imagenes"] = (clave, recorte(escena, geometria))
+                    except Exception as error:  # red, catálogo o lectura de imágenes
+                        st.error(f"Imagen no disponible: {error}")
+                vistas = st.session_state.get("imagenes")
+                if vistas and vistas[0] == clave:
+                    natural, indice = vistas[1]
+                    izq, der = st.columns(2)
+                    izq.image(natural, caption=f"Color natural · {dia}", width="stretch")
+                    der.image(indice, caption=f"NDVI · {dia}", width="stretch")
+                    leyenda([(f"NDVI {valor}", color) for valor, color in ESCALA_NDVI]
+                            + [("No usado: nubes, sombras, agua u otros", COLOR_DESCARTADO)])
+                    st.caption(f"Contorno blanco: el lote. Píxeles válidos en el lote: "
+                               f"{fila['pct_valido']:.0f} %. Contiene datos Copernicus "
+                               "Sentinel modificados.")
+
+        st.subheader("Humedad de suelo · SAOCOM")
+        if saocom is None:
+            st.write("Sin dato SAOCOM: no hay un archivo en data/raw/saocom/.")
+        else:
+            try:
+                percentil = leer_valor_lote(geometria, saocom["ruta"])
+            except Exception as error:  # archivo dañado o incompleto
+                percentil, error_saocom = None, str(error)
+            if error_saocom:
+                st.error(f"No se pudo leer el archivo SAOCOM: {error_saocom}")
+            elif percentil is None:
+                st.write("Sin dato SAOCOM en la ubicación del lote.")
+            else:
+                tipo = " · interpolado (krigeado)" if saocom["krigeado"] else ""
+                st.write(f"Fecha del archivo: {saocom['fecha']:%d/%m/%Y} · Percentil: "
+                         f"{percentil:.0f} · Clase: {clasificar_saocom(percentil)}{tipo}")
+                st.caption("Independiente del período de Sentinel-2. Píxel de ~1 km. "
+                           f"{atribucion(saocom['fecha'])}.")
+
 st.divider()
-st.caption("Fuentes · Sentinel-2: disponible a pedido · SAOCOM: pendiente · "
+estado_saocom = (f"archivo descargado del {saocom['fecha']:%d/%m/%Y}"
+                 if saocom and not error_saocom else "sin archivo cargado")
+st.caption(f"Fuentes · Sentinel-2: disponible a pedido · SAOCOM: {estado_saocom} · "
            "Sentinel-1: pendiente. Una alerta indica dónde mirar, no diagnostica la causa.")

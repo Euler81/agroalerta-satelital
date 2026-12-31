@@ -26,3 +26,6 @@ consultado el 2026-12-29. El servicio no garantiza disponibilidad. Atribución: 
 Copernicus Sentinel modificados". Verificar las condiciones oficiales antes de redistribuir.
 Si `earthsearch:boa_offset_applied` es verdadero, no se vuelve a aplicar el desplazamiento.
 Pendiente: conexión real verificada y cobertura 2018/19.
+
+## SAOCOM PSM en uso
+GeoCatálogo de CONAE, descarga manual. Píxel de ~1 km. 0 sin dato, 255 máscara. Atribución: "Producto SAOCOM® - ©CONAE - año de adquisición. Todos los derechos reservados".

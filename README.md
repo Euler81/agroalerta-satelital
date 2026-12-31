@@ -238,3 +238,7 @@ Requiere internet. Se calculan medianas de NDVI y NDMI con píxeles de vegetaci�
 (clases SCL 4 y 5); con menos del 60 % válido no se informa valor. Los resultados se guardan en
 `data/processed/`. No genera alertas. Para probar: `data/ejemplos/lotes_ejemplo_pergamino.geojson`
 (polígonos de ejemplo, no son lotes reales).
+
+## Imágenes y capa SAOCOM
+- El mapa muestra el PSM de SAOCOM desde data/raw/saocom/ (.zip o .tif descargado a mano).
+- "Ver imágenes" muestra color natural y NDVI de Sentinel-2 (requiere internet).

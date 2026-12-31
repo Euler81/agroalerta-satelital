@@ -77,3 +77,19 @@ def test_serie_se_guarda_y_se_reutiliza(tmp_path, monkeypatch):
     monkeypatch.setattr(sentinel, "buscar_escenas", lambda *a: pytest.fail("no debe buscar"))
     segunda = sentinel.serie_lote("L1", LOTE, "2023-01-01", "2023-01-31", tmp_path)
     assert len(primera) == len(segunda) == 1
+
+
+def test_recorte_color_natural_y_ndvi(tmp_path):
+    una = escena(tmp_path, True)
+    una["assets"]["green"] = una["assets"]["blue"] = una["assets"]["red"]
+    natural, ndvi = sentinel.recorte(una, LOTE, margen_m=100)
+    assert natural.shape == ndvi.shape and natural.shape[2] == 3
+    fila, columna = natural.shape[0] // 2, natural.shape[1] // 2
+    assert natural[fila, columna].tolist() == [85, 85, 85]
+    assert ndvi[fila, columna].tolist() == [127, 188, 65]
+    assert (natural == 255).all(axis=-1).any()  # contorno del lote
+
+
+def test_ndvi_descartado_en_gris():
+    rgb = sentinel.colorear_ndvi(np.array([[0.6, 0.6]]), np.array([[True, False]]))
+    assert rgb[0, 1].tolist() == list(sentinel.COLOR_DESCARTADO)

@@ -1,6 +1,11 @@
 import json
 
+import numpy as np
+import pandas as pd
+
 from streamlit.testing.v1 import AppTest
+
+from agroalerta import sentinel
 
 
 def test_app_starts():
@@ -128,3 +133,38 @@ def test_boton_activa_demostracion():
     at.button[0].click().run()
     assert len(at.exception) == 0
     assert at.toggle[0].value is True
+
+
+def test_app_sin_archivo_saocom(tmp_path, monkeypatch):
+    monkeypatch.setenv("AGROALERTA_SAOCOM_DIR", str(tmp_path))
+    anillo = [[0, 0], [0, 0.01], [0.01, 0.01], [0.01, 0], [0, 0]]
+    data = {"type": "FeatureCollection", "features": [
+        {"type": "Feature", "properties": {"lote_id": "L1", "cultivo": "soja"},
+         "geometry": {"type": "Polygon", "coordinates": [anillo]}}]}
+    at = AppTest.from_file("../app/main.py", default_timeout=10).run()
+    at.file_uploader[0].upload(content=json.dumps(data).encode(), filename="l.geojson")
+    at.run()
+    assert len(at.exception) == 0
+    assert any("Sin dato SAOCOM" in m.value for m in at.markdown)
+
+
+def test_consulta_e_imagenes_sentinel(tmp_path, monkeypatch):
+    """Recorre los botones con datos sintéticos, sin internet."""
+    serie = pd.DataFrame([{"lote_id": "L1", "fecha": "2023-01-31", "ndvi": 0.4, "ndmi": -0.1,
+                           "pct_valido": 100.0, "escena": "S", "fuente": "sintética"}])
+    imagen = np.zeros((10, 10, 3), dtype="uint8")
+    monkeypatch.setenv("AGROALERTA_SAOCOM_DIR", str(tmp_path))
+    monkeypatch.setattr(sentinel, "serie_lote", lambda *a, **k: serie)
+    monkeypatch.setattr(sentinel, "buscar_escenas", lambda *a: [{"id": "S"}])
+    monkeypatch.setattr(sentinel, "recorte", lambda *a: (imagen, imagen))
+    anillo = [[0, 0], [0, 0.01], [0.01, 0.01], [0.01, 0], [0, 0]]
+    data = {"type": "FeatureCollection", "features": [
+        {"type": "Feature", "properties": {"lote_id": "L1", "cultivo": "soja"},
+         "geometry": {"type": "Polygon", "coordinates": [anillo]}}]}
+    at = AppTest.from_file("../app/main.py", default_timeout=10).run()
+    at.file_uploader[0].upload(content=json.dumps(data).encode(), filename="l.geojson")
+    at.run()
+    next(b for b in at.button if b.label == "Consultar Sentinel-2").click().run()
+    next(b for b in at.button if b.label == "Ver imágenes").click().run()
+    assert len(at.exception) == 0 and len(at.error) == 0
+    assert len(at.get("image")) == 2
